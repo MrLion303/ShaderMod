@@ -29,6 +29,8 @@ public final class ShadersMod {
     @Mod.EventBusSubscriber(modid = MODID, value = Dist.CLIENT, bus = Bus.FORGE)
     public static final class ClientEvents {
         private static boolean menteDarkenRemainder;
+        private static boolean menteDarkenTerrain;
+        private static float[] previousTerrainShaderColor;
         private static float[] previousShaderColor;
         private static final FloatBuffer PREVIOUS_CLEAR_COLOR = BufferUtils.createFloatBuffer(4);
         private static boolean menteCloudsDisabled;
@@ -56,11 +58,13 @@ public final class ShadersMod {
                 return;
             }
 
-            if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
-                // Clear only color: the depth buffer stays intact, so entities remain occluded by walls.
+            if (stage == RenderLevelStageEvent.Stage.AFTER_SKY) {
+                // Blacken the sky, then multiply terrain colors by black while it renders.
+                // The depth buffer is untouched, so normal block/entity occlusion is preserved.
+                previousTerrainShaderColor = RenderSystem.getShaderColor().clone();
+
                 PREVIOUS_CLEAR_COLOR.clear();
                 GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, PREVIOUS_CLEAR_COLOR);
-
                 RenderSystem.clearColor(0.0F, 0.0F, 0.0F, 1.0F);
                 RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
                 RenderSystem.clearColor(
@@ -69,8 +73,19 @@ public final class ShadersMod {
                     PREVIOUS_CLEAR_COLOR.get(2),
                     PREVIOUS_CLEAR_COLOR.get(3)
                 );
+
+                RenderSystem.setShaderColor(0.0F, 0.0F, 0.0F, 1.0F);
+                menteDarkenTerrain = true;
+            } else if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS && menteDarkenTerrain) {
+                // Restore the normal shader color before Minecraft renders entities.
+                float[] color = previousTerrainShaderColor;
+                if (color != null && color.length >= 4) {
+                    RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
+                }
+                previousTerrainShaderColor = null;
+                menteDarkenTerrain = false;
             } else if (stage == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-                // Later world passes (block entities, translucent blocks and particles) should stay black too.
+                // Keep block entities, translucent blocks and particles dark without affecting entity models.
                 previousShaderColor = RenderSystem.getShaderColor().clone();
                 RenderSystem.setShaderColor(0.0F, 0.0F, 0.0F, 1.0F);
                 menteDarkenRemainder = true;
