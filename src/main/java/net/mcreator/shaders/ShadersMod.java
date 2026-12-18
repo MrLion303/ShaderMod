@@ -1,6 +1,7 @@
 package net.mcreator.shaders;
 
 import net.mcreator.shaders.init.ShadersModMobEffects;
+import net.mcreator.shaders.network.ModMessages;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.client.Minecraft;
