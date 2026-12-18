@@ -153,6 +153,14 @@
       ]
     },
     {
+      "name": "UseTerremotoPrueba",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0
+      ]
+    },
+    {
       "name": "UseViaje",
       "type": "float",
       "count": 1,
@@ -210,6 +218,14 @@
     },
     {
       "name": "TerremotoStrength",
+      "type": "float",
+      "count": 1,
+      "values": [
+        1
+      ]
+    },
+    {
+      "name": "TerremotoPruebaStrength",
       "type": "float",
       "count": 1,
       "values": [
