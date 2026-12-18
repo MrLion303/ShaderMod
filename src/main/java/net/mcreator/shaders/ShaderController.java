@@ -218,7 +218,7 @@ public final class ShaderController {
             // If the effect is removed early (rather than naturally expiring after its
             // timed fade-out), keep its last visible opacity and finish the fade gracefully.
             if (realidadesLastDuration > realidadesOutroDurationTicks()) {
-                viajeOutroDuration = realidadesOutroDurationTicks();
+                realidadesOutroDuration = realidadesOutroDurationTicks();
                 realidadesOutroStartGameTime = gameTime;
                 realidadesOutroStartFade = realidadesLastFade;
                 viajeOutroActive = realidadesOutroStartFade > 0.001F;
