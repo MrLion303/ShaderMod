@@ -101,6 +101,7 @@ public final class ShaderController {
         ShadersModMobEffects.RUGIDO.get(),
         ShadersModMobEffects.GLITCH.get(),
         ShadersModMobEffects.TERREMOTO.get(),
+        ShadersModMobEffects.TERREMOTO_PRUEBA.get(),
         ShadersModMobEffects.VIAJE_REALIDADES.get(),
         ShadersModMobEffects.CINE.get(),
         ShadersModMobEffects.VHS.get(),
@@ -321,6 +322,10 @@ public final class ShaderController {
         float terremotoStrength = terremoto == null ? 1.0F
             : Math.max(1.0F, Math.min(10.0F, terremoto.getAmplifier() + 1.0F));
 
+        MobEffectInstance terremotoPrueba = mc.player.getEffect(ShadersModMobEffects.TERREMOTO_PRUEBA.get());
+        float terremotoPruebaStrength = terremotoPrueba == null ? 1.0F
+            : Math.max(1.0F, Math.min(10.0F, terremotoPrueba.getAmplifier() + 1.0F));
+
         MobEffectInstance viaje = mc.player.getEffect(ShadersModMobEffects.VIAJE_REALIDADES.get());
         float viajeProgress = viaje == null ? (viajeOutroActive ? 1.0F : 0.0F)
             : clamp((float) ((gameTicks - realidadesStartGameTime) / realidadesIntroDurationTicks()));
@@ -380,6 +385,7 @@ public final class ShaderController {
             set(pass, "UseRugido", has(mc, ShadersModMobEffects.RUGIDO.get()));
             set(pass, "UseGlitch", has(mc, ShadersModMobEffects.GLITCH.get()));
             set(pass, "UseTerremoto", has(mc, ShadersModMobEffects.TERREMOTO.get()));
+            set(pass, "UseTerremotoPrueba", has(mc, ShadersModMobEffects.TERREMOTO_PRUEBA.get()));
             set(pass, "UseViaje", viaje != null || viajeOutroActive ? 1.0F : 0.0F);
             set(pass, "UseCine", has(mc, ShadersModMobEffects.CINE.get()));
             set(pass, "UseVHS", has(mc, ShadersModMobEffects.VHS.get()));
@@ -421,6 +427,7 @@ public final class ShaderController {
             set(pass, "AbsorcionProgress", absorptionProgress);
             set(pass, "RugidoProgress", rugidoProgress);
             set(pass, "TerremotoStrength", terremotoStrength);
+            set(pass, "TerremotoPruebaStrength", terremotoPruebaStrength);
             set(pass, "ViajeProgress", viajeProgress);
             set(pass, "ViajeFade", viajeFade);
             set(pass, "StarwarsProgress", starwarsViajeProgress);
