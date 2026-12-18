@@ -63,6 +63,10 @@ public final class ShaderController {
     private static float motionBlurY;
     private static float motionBlurZoom;
 
+    // The command-triggered earthquake is client-side visual state, not a MobEffect.
+    private static int commandTerremotoTicksRemaining;
+    private static boolean commandTerremotoActive;
+
     // These effects use Minecraft's original Super Secret Settings post-processors.
     // Effects created for ShaderMod use the compositing chain below so they can stack.
     private static final List<Map.Entry<MobEffect, ResourceLocation>> VANILLA_SHADERS = List.of(
@@ -115,6 +119,13 @@ public final class ShaderController {
 
     private ShaderController() {}
 
+    public static void triggerTerremoto(int durationTicks) {
+        commandTerremotoTicksRemaining = Math.max(
+            commandTerremotoTicksRemaining,
+            Math.max(1, Math.min(1200, durationTicks))
+        );
+    }
+
     private static ResourceLocation vanilla(String path) {
         return new ResourceLocation("minecraft", "shaders/post/" + path + ".json");
     }
@@ -127,6 +138,11 @@ public final class ShaderController {
             return;
         }
 
+        commandTerremotoActive = commandTerremotoTicksRemaining > 0;
+        if (commandTerremotoTicksRemaining > 0) {
+            commandTerremotoTicksRemaining--;
+        }
+
         updateEffectTiming(mc);
 
         boolean menteActive = mc.player.hasEffect(ShadersModMobEffects.MENTE.get());
@@ -137,15 +153,18 @@ public final class ShaderController {
         boolean wobbleAndRugido = mc.player.hasEffect(ShadersModMobEffects.WOBBLE.get())
             && mc.player.hasEffect(ShadersModMobEffects.RUGIDO.get());
         boolean compositeActive = compositeEffect != null || sangreOutroActive || viajeOutroActive
-            || wobbleAndRugido || activeVanillaCount > 1 || (menteActive && activeVanillaCount > 0);
+            || commandTerremotoActive || wobbleAndRugido || activeVanillaCount > 1
+            || (menteActive && activeVanillaCount > 0);
 
         MobEffect requested = null;
         ResourceLocation shader = null;
 
         if (compositeActive) {
             requested = compositeEffect != null ? compositeEffect
-                : (viajeOutroActive ? ShadersModMobEffects.VIAJE_REALIDADES.get()
-                    : (sangreOutroActive ? ShadersModMobEffects.SANGRE.get() : firstActiveVanillaEffect(mc)));
+                : (commandTerremotoActive ? ShadersModMobEffects.TERREMOTO.get()
+                    : (viajeOutroActive ? ShadersModMobEffects.VIAJE_REALIDADES.get()
+                        : (sangreOutroActive ? ShadersModMobEffects.SANGRE.get()
+                            : firstActiveVanillaEffect(mc))));
             if (requested == null) requested = ShadersModMobEffects.DORMIR.get();
             shader = COMPOSITE_SHADER;
         } else if (menteActive) {
@@ -384,7 +403,8 @@ public final class ShaderController {
             set(pass, "UseRedFilter", has(mc, ShadersModMobEffects.RED_FILTER.get()));
             set(pass, "UseRugido", has(mc, ShadersModMobEffects.RUGIDO.get()));
             set(pass, "UseGlitch", has(mc, ShadersModMobEffects.GLITCH.get()));
-            set(pass, "UseTerremoto", has(mc, ShadersModMobEffects.TERREMOTO.get()));
+            set(pass, "UseTerremoto",
+                has(mc, ShadersModMobEffects.TERREMOTO.get()) > 0.5F || commandTerremotoActive ? 1.0F : 0.0F);
             set(pass, "UseTerremotoPrueba", has(mc, ShadersModMobEffects.TERREMOTO_PRUEBA.get()));
             set(pass, "UseViaje", viaje != null || viajeOutroActive ? 1.0F : 0.0F);
             set(pass, "UseCine", has(mc, ShadersModMobEffects.CINE.get()));
@@ -524,6 +544,8 @@ public final class ShaderController {
     }
 
     private static void resetTracking() {
+        commandTerremotoTicksRemaining = 0;
+        commandTerremotoActive = false;
         wasAbsorcionActive = false;
         wasViajeActive = false;
         viajeOutroActive = false;

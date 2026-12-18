@@ -24,6 +24,7 @@ public final class ShadersMod {
 
     public ShadersMod() {
         ShadersModMobEffects.REGISTRY.register(FMLJavaModLoadingContext.get().getModEventBus());
+        ModMessages.register();
     }
 
     @Mod.EventBusSubscriber(modid = MODID, value = Dist.CLIENT, bus = Bus.FORGE)
