@@ -150,6 +150,7 @@ public final class ShadersMod {
                 || effect == ShadersModMobEffects.RUGIDO.get()
                 || effect == ShadersModMobEffects.GLITCH.get()
                 || effect == ShadersModMobEffects.TERREMOTO.get()
+                || effect == ShadersModMobEffects.TERREMOTO_PRUEBA.get()
                 || effect == ShadersModMobEffects.VIAJE_REALIDADES.get()
                 || effect == ShadersModMobEffects.MENTE.get()
                 || effect == ShadersModMobEffects.CINE.get()
