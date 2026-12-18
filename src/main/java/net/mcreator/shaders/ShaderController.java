@@ -24,8 +24,8 @@ public final class ShaderController {
 
     private static final int ABSORPTION_ANIMATION_TICKS = 160;
     private static final int RUGIDO_FADE_TICKS = 12;
-    private static final int REALIDADES_INTRO_TICKS = 14;
-    private static final int REALIDADES_OUTRO_TICKS = 24;
+    private static final int REALIDADES_INTRO_TICKS = 24;
+    private static final int REALIDADES_OUTRO_TICKS = 40;
     private static final int SANGRE_FADE_IN_TICKS = 20;
     private static final int SANGRE_FADE_OUT_TICKS = 40;
     private static final int STARWARS_FADE_OUT_TICKS = 20;
@@ -33,6 +33,7 @@ public final class ShaderController {
 
     private static boolean wasAbsorcionActive;
     private static boolean wasViajeActive;
+    private static boolean viajeOutroActive;
     private static boolean wasStarwarsViajeActive;
     private static boolean wasSangreActive;
     private static boolean sangreOutroActive;
@@ -40,11 +41,17 @@ public final class ShaderController {
 
     private static long absorptionStartGameTime;
     private static long realidadesStartGameTime;
+    private static long realidadesOutroStartGameTime;
     private static long starwarsViajeStartGameTime;
     private static long sangreStartGameTime;
     private static long sangreOutroStartGameTime;
     private static long dormirStartGameTime;
     private static int absorptionTotalTicks = 1;
+    private static int realidadesTotalTicks = 1;
+    private static int realidadesLastDuration;
+    private static int realidadesOutroDuration = 1;
+    private static float realidadesLastFade;
+    private static float realidadesOutroStartFade;
     private static int starwarsViajeTotalTicks = 1;
     private static int sangreTotalTicks = 1;
 
@@ -124,15 +131,20 @@ public final class ShaderController {
         boolean menteActive = mc.player.hasEffect(ShadersModMobEffects.MENTE.get());
         MobEffect compositeEffect = firstActiveCompositeEffect(mc);
         int activeVanillaCount = countActiveVanillaEffects(mc);
-        boolean compositeActive = compositeEffect != null || sangreOutroActive
-            || activeVanillaCount > 1 || (menteActive && activeVanillaCount > 0);
+        // Wobble is normally a vanilla post-chain. When Rugido is also active,
+        // force both through the shared compositor so neither effect replaces the other.
+        boolean wobbleAndRugido = mc.player.hasEffect(ShadersModMobEffects.WOBBLE.get())
+            && mc.player.hasEffect(ShadersModMobEffects.RUGIDO.get());
+        boolean compositeActive = compositeEffect != null || sangreOutroActive || viajeOutroActive
+            || wobbleAndRugido || activeVanillaCount > 1 || (menteActive && activeVanillaCount > 0);
 
         MobEffect requested = null;
         ResourceLocation shader = null;
 
         if (compositeActive) {
             requested = compositeEffect != null ? compositeEffect
-                : (sangreOutroActive ? ShadersModMobEffects.SANGRE.get() : firstActiveVanillaEffect(mc));
+                : (viajeOutroActive ? ShadersModMobEffects.VIAJE_REALIDADES.get()
+                    : (sangreOutroActive ? ShadersModMobEffects.SANGRE.get() : firstActiveVanillaEffect(mc)));
             if (requested == null) requested = ShadersModMobEffects.DORMIR.get();
             shader = COMPOSITE_SHADER;
         } else if (menteActive) {
@@ -195,6 +207,29 @@ public final class ShaderController {
         boolean viajeActive = viaje != null;
         if (viajeActive && !wasViajeActive) {
             realidadesStartGameTime = gameTime;
+            realidadesTotalTicks = Math.max(1, viaje.getDuration());
+            realidadesLastDuration = viaje.getDuration();
+            realidadesLastFade = 0.0F;
+            realidadesOutroStartFade = 0.0F;
+            viajeOutroActive = false;
+        } else if (viajeActive) {
+            realidadesLastDuration = viaje.getDuration();
+        } else if (wasViajeActive) {
+            // If the effect is removed early (rather than naturally expiring after its
+            // timed fade-out), keep its last visible opacity and finish the fade gracefully.
+            if (realidadesLastDuration > realidadesOutroDurationTicks()) {
+                viajeOutroDuration = realidadesOutroDurationTicks();
+                realidadesOutroStartGameTime = gameTime;
+                realidadesOutroStartFade = realidadesLastFade;
+                viajeOutroActive = realidadesOutroStartFade > 0.001F;
+            }
+            realidadesLastDuration = 0;
+        }
+        if (viajeOutroActive
+                && gameTime - realidadesOutroStartGameTime >= realidadesOutroDuration) {
+            viajeOutroActive = false;
+            realidadesOutroStartFade = 0.0F;
+            realidadesLastFade = 0.0F;
         }
         wasViajeActive = viajeActive;
 
@@ -286,12 +321,22 @@ public final class ShaderController {
             : Math.max(1.0F, Math.min(10.0F, terremoto.getAmplifier() + 1.0F));
 
         MobEffectInstance viaje = mc.player.getEffect(ShadersModMobEffects.VIAJE_REALIDADES.get());
-        float viajeProgress = viaje == null ? 0.0F
-            : clamp((float) ((gameTicks - realidadesStartGameTime) / REALIDADES_INTRO_TICKS));
-        float viajeFadeIn = viaje == null ? 0.0F : viajeProgress;
-        float viajeFadeOut = viaje == null ? 0.0F
-            : clamp(viaje.getDuration() / (float) REALIDADES_OUTRO_TICKS);
-        float viajeFade = Math.min(viajeFadeIn, viajeFadeOut);
+        float viajeProgress = viaje == null ? (viajeOutroActive ? 1.0F : 0.0F)
+            : clamp((float) ((gameTicks - realidadesStartGameTime) / realidadesIntroDurationTicks()));
+        float viajeFade;
+        if (viaje != null) {
+            float viajeFadeOut = clamp(viaje.getDuration() / (float) realidadesOutroDurationTicks());
+            viajeFade = Math.min(viajeProgress, viajeFadeOut);
+            realidadesLastFade = viajeFade;
+        } else if (viajeOutroActive) {
+            float outroProgress = clamp((float) (gameTicks - realidadesOutroStartGameTime)
+                / Math.max(1, realidadesOutroDuration));
+            viajeFade = realidadesOutroStartFade * (1.0F - outroProgress);
+            realidadesLastFade = viajeFade;
+        } else {
+            viajeFade = 0.0F;
+            realidadesLastFade = 0.0F;
+        }
 
         MobEffectInstance starwarsViaje = mc.player.getEffect(ShadersModMobEffects.STARWARS_VIAJE.get());
         // The first level keeps the normal pace; every higher level speeds up the transition and trails.
@@ -334,7 +379,7 @@ public final class ShaderController {
             set(pass, "UseRugido", has(mc, ShadersModMobEffects.RUGIDO.get()));
             set(pass, "UseGlitch", has(mc, ShadersModMobEffects.GLITCH.get()));
             set(pass, "UseTerremoto", has(mc, ShadersModMobEffects.TERREMOTO.get()));
-            set(pass, "UseViaje", has(mc, ShadersModMobEffects.VIAJE_REALIDADES.get()));
+            set(pass, "UseViaje", viaje != null || viajeOutroActive ? 1.0F : 0.0F);
             set(pass, "UseCine", has(mc, ShadersModMobEffects.CINE.get()));
             set(pass, "UseVHS", has(mc, ShadersModMobEffects.VHS.get()));
             set(pass, "UseSangre", sangre != null || sangreOutroActive ? 1.0F : 0.0F);
@@ -455,6 +500,14 @@ public final class ShaderController {
         return Math.max(0.0F, Math.min(1.0F, value));
     }
 
+    private static int realidadesIntroDurationTicks() {
+        return Math.max(1, Math.min(REALIDADES_INTRO_TICKS, realidadesTotalTicks / 2));
+    }
+
+    private static int realidadesOutroDurationTicks() {
+        return Math.max(1, Math.min(REALIDADES_OUTRO_TICKS, realidadesTotalTicks / 2));
+    }
+
     private static void set(PostPass pass, String name, float value) {
         Uniform uniform = pass.getEffect().getUniform(name);
         if (uniform != null) {
@@ -465,11 +518,19 @@ public final class ShaderController {
     private static void resetTracking() {
         wasAbsorcionActive = false;
         wasViajeActive = false;
+        viajeOutroActive = false;
         wasStarwarsViajeActive = false;
         wasSangreActive = false;
         sangreOutroActive = false;
         wasDormirActive = false;
         absorptionTotalTicks = 1;
+        realidadesTotalTicks = 1;
+        realidadesLastDuration = 0;
+        realidadesOutroDuration = 1;
+        realidadesLastFade = 0.0F;
+        realidadesOutroStartFade = 0.0F;
+        realidadesStartGameTime = 0L;
+        realidadesOutroStartGameTime = 0L;
         starwarsViajeTotalTicks = 1;
         sangreTotalTicks = 1;
         resetMotionBlurTracking();
