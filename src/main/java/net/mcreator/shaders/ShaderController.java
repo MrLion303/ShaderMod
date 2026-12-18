@@ -215,13 +215,14 @@ public final class ShaderController {
         } else if (viajeActive) {
             realidadesLastDuration = viaje.getDuration();
         } else if (wasViajeActive) {
-            // If the effect is removed early (rather than naturally expiring after its
-            // timed fade-out), keep its last visible opacity and finish the fade gracefully.
-            if (realidadesLastDuration > realidadesOutroDurationTicks()) {
-                realidadesOutroDuration = realidadesOutroDurationTicks();
+            // Preserve the last rendered opacity when the effect is removed, including
+            // its final natural tick, so the compositor never drops the transition abruptly.
+            if (realidadesLastDuration > 0 && realidadesLastFade > 0.001F) {
+                realidadesOutroDuration = Math.max(1,
+                    Math.min(realidadesOutroDurationTicks(), realidadesLastDuration));
                 realidadesOutroStartGameTime = gameTime;
                 realidadesOutroStartFade = realidadesLastFade;
-                viajeOutroActive = realidadesOutroStartFade > 0.001F;
+                viajeOutroActive = true;
             }
             realidadesLastDuration = 0;
         }
