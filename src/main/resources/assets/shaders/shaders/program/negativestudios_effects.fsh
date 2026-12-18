@@ -14,6 +14,7 @@ uniform float UseRedFilter;
 uniform float UseRugido;
 uniform float UseGlitch;
 uniform float UseTerremoto;
+uniform float UseTerremotoPrueba;
 uniform float UseViaje;
 uniform float UseCine;
 uniform float UseVHS;
@@ -53,6 +54,7 @@ uniform float UseScanPincushion;
 uniform float AbsorcionProgress;
 uniform float RugidoProgress;
 uniform float TerremotoStrength;
+uniform float TerremotoPruebaStrength;
 uniform float ViajeProgress;
 uniform float ViajeFade;
 uniform float SangreProgress;
@@ -486,6 +488,18 @@ void main(){
             float shakeX = (sin(t * 47.0) * 0.55 + sin(t * 79.0) * 0.45) * 0.0045 * strength;
             float shakeY = (cos(t * 53.0) * 0.55 + sin(t * 91.0) * 0.45) * 0.0045 * strength;
             sampleUv += vec2(shakeX, shakeY);
+        }
+
+        // Experimental earthquake: discrete pixel-sized offsets selected from a
+        // deterministic per-frame hash. Unlike the original, this does not use
+        // trigonometric oscillation or sub-pixel continuous UV movement.
+        if(UseTerremotoPrueba > 0.5){
+            float strength = clamp(TerremotoPruebaStrength, 1.0, 10.0);
+            float frame = floor(t * 20.0);
+            float jitterX = floor((hash21(vec2(frame, 13.0)) - 0.5) * strength * 4.0);
+            float jitterY = floor((hash21(vec2(frame, 29.0)) - 0.5) * strength * 3.0);
+            vec2 pixelOffset = vec2(jitterX, jitterY) / max(InSize, vec2(1.0));
+            sampleUv += pixelOffset;
         }
 
         // Glitch tears individual horizontal bands without replacing other active effects.
