@@ -52,6 +52,7 @@ public final class ShadersModMobEffects {
     public static final RegistryObject<MobEffect> RUGIDO = register("rugido", RugidoMobEffect::new);
     public static final RegistryObject<MobEffect> GLITCH = register("glitch", GlitchMobEffect::new);
     public static final RegistryObject<MobEffect> TERREMOTO = register("terremoto", TerremotoMobEffect::new);
+    public static final RegistryObject<MobEffect> TERREMOTO_PRUEBA = register("terremoto_prueba", TerremotoPruebaMobEffect::new);
     public static final RegistryObject<MobEffect> VIAJE_REALIDADES = register("viaje_realidades", ViajeRealidadesMobEffect::new);
     public static final RegistryObject<MobEffect> MENTE = register("mente", MenteMobEffect::new);
     public static final RegistryObject<MobEffect> CINE = register("cine", CineMobEffect::new);
@@ -121,6 +122,7 @@ public final class ShadersModMobEffects {
     public static final class RugidoMobEffect extends ShaderEffect {}
     public static final class GlitchMobEffect extends ShaderEffect {}
     public static final class TerremotoMobEffect extends ShaderEffect {}
+    public static final class TerremotoPruebaMobEffect extends ShaderEffect {}
     public static final class ViajeRealidadesMobEffect extends ShaderEffect {}
     public static final class MenteMobEffect extends ShaderEffect {}
     public static final class CineMobEffect extends ShaderEffect {}
